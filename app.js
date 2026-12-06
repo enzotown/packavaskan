@@ -15,6 +15,10 @@
   'use strict';
 
   var cv = document.getElementById('c');
+  // Skolappar's snippet (class mode): a round is one bag (four, each a level); round_done sends
+  // the share of its things that went in at the first try, without a miss before them
+  const report = (name, value) => window.skolappar?.event(name, value);
+  var rondPackade = [], rondForst = 0, rondMiss = 0;
   var ctx = cv.getContext('2d');
   var errs = [];
   window.__errs = errs;
@@ -561,6 +565,9 @@
     G.grid = tomGrid(G.cols, G.rows);
     G.drag = null; G.hint = null; G.hintT = 0; G.tid = 0; G.fel = 0; G.lidT = 0;
     layout();
+    rondPackade = []; rondForst = 0; rondMiss = 0;
+    report('level', ri + 1);
+    report('round_start');
   }
 
   function newFest() {
@@ -639,6 +646,11 @@
     p.gx = gx; p.gy = gy;
     placeCells(p);
     snapp();
+    if (G.fas === 'spel' && rondPackade.indexOf(p) < 0) {
+      rondPackade.push(p);
+      if (rondMiss === 0) rondForst++;
+    }
+    rondMiss = 0;
     G.hint = null; G.tid = 0; G.fel = 0;
     var n = antalPlacerade();
     if (n < G.pieces.length) say(NUM[n] || (' ' + n));
@@ -656,6 +668,7 @@
     if (G.fas === 'fest') return;
     G.fas = 'klar';
     G.lidT = 0;
+    report('round_done', Math.round(100 * rondForst / G.pieces.length));
     pling();
     efter(280, fanfar);
     burst(W / 2, L.bagY + L.bagH * 0.4, 18);
@@ -1030,6 +1043,7 @@
       G.fel++;
       nej();
       if (iVaskan) {
+        if (G.fas === 'spel') { rondMiss++; report('hint'); }
         if (G.fel >= 2) {
           say('Prova att vrida den. Tryck på saken.');
           var hh = beraknaHint();
@@ -1102,6 +1116,7 @@
         if (h.p) {
           G.hint = h;
           G.hintT = 0;
+          report('hint');
           say('Titta här — här finns en plats.');
         }
       } else if (G.hint && G.hintT > 7) {
